@@ -1,0 +1,16 @@
+﻿CREATE PROCEDURE GetCategoryTree
+AS
+BEGIN
+    ;WITH CTE AS (
+        SELECT Id, Name, ParentId, 0 AS Level
+        FROM Categories
+        WHERE ParentId IS NULL
+
+        UNION ALL
+
+        SELECT c.Id, c.Name, c.ParentId, Level + 1
+        FROM Categories c
+        JOIN CTE ON c.ParentId = CTE.Id
+    )
+    SELECT * FROM CTE ORDER BY Level, ParentId, Id;
+END

@@ -3,6 +3,7 @@ using PromiseGroupTask.Category;
 using PromiseGroupTask.Database;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -11,23 +12,30 @@ namespace PromiseGroupTask
 {
     public class CategoryTree
     {
-        public static List<MyCategory> BuildTreeEF()
-        {
-            using var db = new AppDbContext();
+        public static List<(int Id, string Name, int? ParentId, int Level)> BuildTreeEF()
+        { 
+                var result = new List<(int, string, int?, int)>();
 
-            var all = db.Categories.AsNoTracking().ToList();
+                using var con = new SqlConnection("Server=localhost;Database=PromiseGroupTask;User Id=admin;Password=12345;Trusted_Connection=false;MultipleActiveResultSets=True;");
+                con.Open();
 
-            List<MyCategory> roots = new();
+                using var cmd = new SqlCommand("GetCategoryTree", con);
+                cmd.CommandType = CommandType.StoredProcedure;
 
-            foreach (var cat in all)
-            {
-                if (cat.ParentId is null)
-                    roots.Add(cat);
-                else
-                    cat.ChildrenCategotory.Add(cat);
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    result.Add((
+                        reader.GetInt32(0),
+                        reader.GetString(1),
+                        reader.IsDBNull(2) ? null : reader.GetInt32(2),
+                        reader.GetInt32(3)
+                    ));
+                }
+
+                return result;
             }
 
-            return roots;
         }
         public static void PrintTree(List<MyCategory> nodes, int level = 0)
         {

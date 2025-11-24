@@ -1,25 +1,13 @@
-﻿// See https://aka.ms/new-console-template for more information
-using PromiseGroupTask;
-using PromiseGroupTask.Database;
+﻿using PromiseGroupTask;
 using System.Diagnostics;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 
-var services = new ServiceCollection();
+var sw2 = Stopwatch.StartNew();
+var treeSP = CategoryTree.BuildTreeEF();
+sw2.Stop();
 
-services.AddDbContext<AppDbContext>(options =>
+Console.WriteLine($"SP Build Time = {sw2.ElapsedMilliseconds} ms");
+
+foreach (var row in treeSP)
 {
-    options.UseSqlServer(
-        "Server=localhost;Database=PromiseGroupTask;User Id=admin;Password=12345;Trusted_Connection=false;MultipleActiveResultSets=True;"
-    );
-});
-
-var provider = services.BuildServiceProvider();
-using var context = provider.GetRequiredService<AppDbContext>();
-var sw = Stopwatch.StartNew();
-var treeEF = CategoryTree.BuildTreeEF();
-sw.Stop();
-
-Console.WriteLine($"EF Build Time = {sw.ElapsedMilliseconds} ms");
-CategoryTree.PrintTree(treeEF);
- 
+    Console.WriteLine($"{new string('-', row.Level * 2)} {row.Name}");
+}
